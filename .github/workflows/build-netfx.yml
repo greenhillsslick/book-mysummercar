@@ -82,9 +82,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           if test -f Build/CI/build.log; then
-            gh issue create --repo greenhillsslick/book-mysummercar \
-              --title "Diagnóstico temporal de compilación Books" \
-              --body-file Build/CI/build.log
+            if ! gh release view diagnostics >/dev/null 2>&1; then
+              gh release create diagnostics --target arena/f4411266-book-mysummercar \
+                --title 'Diagnóstico temporal Books' --notes 'Log temporal'
+            fi
+            gh release edit diagnostics --notes-file Build/CI/build.log
           fi
 
       - name: Instalar Mono para validar la carga de tipos
