@@ -14,45 +14,48 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Instalar Wine y compilador Windows
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Instalar Wine
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq wine64 wine g++-mingw-w64-x86-64 xvfb
-      - name: Compilar harness nativo
-        run: x86_64-w64-mingw32-g++ -std=c++17 -O2 -static -static-libgcc -static-libstdc++ -o Build/CI/PdfiumTest/pdfium-wine-test.exe Build/CI/PdfiumTest/pdfium_wine_test.cpp
-      - name: Probar PDFium bajo Wine
+          sudo apt-get install -y -qq wine64 wine xvfb
+      - name: Publicar harness C# para Windows
+        run: dotnet publish Build/CI/PdfiumTest/PdfiumTest.csproj -c Release -r win-x64 --self-contained true -o Build/CI/PdfiumTest/win-publish
+      - name: Probar PdfiumNative bajo Wine
         shell: bash
         run: |
           set -euo pipefail
-          exec > >(tee wine-test.log) 2>&1
+          exec > >(tee managed-wine.log) 2>&1
           WINE_BIN=$(command -v wine64 || command -v wine)
           export WINEDEBUG=-all
           export WINEDLLOVERRIDES='winhttp=n,b'
-          library=$(winepath -w "$PWD/Mods/Assets/Books/pdfium.dll")
+          assets=$(winepath -w "$PWD/Mods/Assets/Books")
           pdf=$(winepath -w "$PWD/Build/CI/PdfiumTest/sample.pdf")
-          if ! xvfb-run -a timeout 180 "$WINE_BIN" Build/CI/PdfiumTest/pdfium-wine-test.exe "$library" "$pdf"; then
-            echo 'Fallo inicial; volviendo a ejecutar con WINEDEBUG=+loaddll'
-            xvfb-run -a timeout 180 env WINEDEBUG=+loaddll "$WINE_BIN" Build/CI/PdfiumTest/pdfium-wine-test.exe "$library" "$pdf" > wine-pdfium.log 2>&1 || true
-            cat wine-pdfium.log
+          exe=Build/CI/PdfiumTest/win-publish/PdfiumTest.exe
+          if ! xvfb-run -a timeout 240 "$WINE_BIN" "$exe" "$assets" "$pdf"; then
+            echo 'Fallo inicial; repitiendo con WINEDEBUG=+loaddll'
+            xvfb-run -a timeout 240 env WINEDEBUG=+loaddll "$WINE_BIN" "$exe" "$assets" "$pdf" > managed-wine-debug.log 2>&1 || true
+            cat managed-wine-debug.log
             exit 1
           fi
-          root="$PWD/Build/CI/PdfiumTest/wine-fallback"
+          root="$PWD/Build/CI/PdfiumTest/managed-fallback"
           mkdir -p "$root/Mods/Assets/Books"
           cp Mods/Assets/Books/pdfium.dll "$root/Mods/pdfium.dll"
-          library=$(winepath -w "$root/Mods/pdfium.dll")
-          xvfb-run -a timeout 180 "$WINE_BIN" Build/CI/PdfiumTest/pdfium-wine-test.exe "$library" "$pdf"
+          assets=$(winepath -w "$root/Mods/Assets/Books")
+          xvfb-run -a timeout 240 "$WINE_BIN" "$exe" "$assets" "$pdf"
       - name: Guardar diagnostico temporal de Wine
-        if: failure()
+        if: always()
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          if test -f wine-test.log; then
-            cat wine-test.log > wine-diagnostic.log
-          else
-            echo 'No se genero wine-test.log' > wine-diagnostic.log
-          fi
+          {
+            if test -f managed-wine.log; then cat managed-wine.log; fi
+            if test -f managed-wine-debug.log; then cat managed-wine-debug.log; fi
+          } | tail -30000 > wine-diagnostic.log
           if ! gh release view diagnostics-wine --repo greenhillsslick/book-mysummercar >/dev/null 2>&1; then
             gh release create diagnostics-wine --repo greenhillsslick/book-mysummercar \
               --target arena/f4411266-book-mysummercar \
