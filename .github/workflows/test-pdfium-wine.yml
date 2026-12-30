@@ -38,21 +38,13 @@ jobs:
           cp Mods/Assets/Books/pdfium.dll "$root/Mods/pdfium.dll"
           assets=$(winepath -w "$root/Mods/Assets/Books")
           xvfb-run -a timeout 180 "$WINE_BIN" Build/CI/PdfiumTest/pdfium-wine-test.exe "$assets" "$pdf"
-      - name: Guardar diagnostico temporal de Wine
+      - name: Guardar captura temporal de error
         if: failure()
         shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          if test -f wine-test.log; then
-            tail -300 wine-test.log > wine-diagnostic.log
-          else
-            echo 'No se genero wine-test.log' > wine-diagnostic.log
-          fi
-          if ! gh release view diagnostics-wine --repo greenhillsslick/book-mysummercar >/dev/null 2>&1; then
-            gh release create diagnostics-wine --repo greenhillsslick/book-mysummercar \
-              --title 'Diagnostico temporal PDFium Wine' --notes-file wine-diagnostic.log
-          else
-            gh release edit diagnostics-wine --repo greenhillsslick/book-mysummercar --notes-file wine-diagnostic.log
-          fi
+          sudo apt-get install -y -qq imagemagick
+          import -window root wine-error.png
+          ls -l wine-error.png
+          echo 'Texto del error de Wine:'
+          cat wine-test.log || true
