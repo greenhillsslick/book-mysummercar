@@ -93,6 +93,8 @@ set "MANAGED=%MSC%\mysummercar_Data\Managed"
   /r:"%MANAGED%\System.Core.dll" ^
   /r:"%MANAGED%\UnityEngine.dll" ^
   /r:"%MANAGED%\Assembly-CSharp.dll" ^
+  /r:"%MANAGED%\PlayMaker.dll" ^
+  /r:"%MANAGED%\cInput.dll" ^
   /r:"%MODS%\MSCLoader.dll" ^
   /r:"%MODS%\ModsShop.dll" ^
   Source\*.cs Source\Properties\AssemblyInfo.cs

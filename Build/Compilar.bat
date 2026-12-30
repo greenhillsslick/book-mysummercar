@@ -51,6 +51,14 @@ if not exist "%MANAGED%\System.Core.dll" (
     echo [ERROR] No se encontro System.Core.dll en "%MANAGED%".
     goto :fin
 )
+if not exist "%MANAGED%\PlayMaker.dll" (
+    echo [ERROR] No se encontro PlayMaker.dll en "%MANAGED%".
+    goto :fin
+)
+if not exist "%MANAGED%\cInput.dll" (
+    echo [ERROR] No se encontro cInput.dll en "%MANAGED%".
+    goto :fin
+)
 
 echo Compilando Books.dll con las referencias Unity .NET 3.5 del juego...
 "%CSC%" /nologo /target:library /platform:anycpu /optimize+ /nostdlib ^
@@ -60,6 +68,8 @@ echo Compilando Books.dll con las referencias Unity .NET 3.5 del juego...
   /r:"%MANAGED%\System.Core.dll" ^
   /r:"%MANAGED%\UnityEngine.dll" ^
   /r:"%MANAGED%\Assembly-CSharp.dll" ^
+  /r:"%MANAGED%\PlayMaker.dll" ^
+  /r:"%MANAGED%\cInput.dll" ^
   /r:"%MSCL%" ^
   /r:"%SHOP%" ^
   "%REPO%\Source\*.cs" "%REPO%\Source\Properties\AssemblyInfo.cs"

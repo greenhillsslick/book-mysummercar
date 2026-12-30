@@ -1,0 +1,237 @@
+name: Compilar Books para Unity .NET 3.5
+
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publicar Books 1.0.4 en GitHub Releases
+        required: true
+        type: boolean
+        default: false
+  push:
+    branches:
+      - arena/f4411266-book-mysummercar
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Restaurar referencias .NET Framework 3.5
+        run: |
+          set -euo pipefail
+          mkdir -p Build/CI/refproj
+          cat > Build/CI/refproj/refproj.csproj <<'EOF'
+          <Project Sdk="Microsoft.NET.Sdk">
+            <PropertyGroup>
+              <TargetFramework>net8.0</TargetFramework>
+            </PropertyGroup>
+            <ItemGroup>
+              <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies.net35" Version="1.0.2" />
+            </ItemGroup>
+          </Project>
+          EOF
+          dotnet restore Build/CI/refproj/refproj.csproj
+
+      - name: Descargar referencias oficiales de MSCLoader y Mods Shop
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p Build/CI/upstream/loader Build/CI/upstream/shop
+          gh release download v1.4.2 --repo piotrulos/MSCModLoader \
+            --pattern MSCLoader.zip --dir Build/CI/upstream/loader
+          gh release download MS-v1.1 --repo piotrulos/MSC-Mods \
+            --pattern ModsShop.zip --dir Build/CI/upstream/shop
+          unzip -q Build/CI/upstream/loader/MSCLoader.zip \
+            -d Build/CI/upstream/loader/unpacked
+          unzip -q Build/CI/upstream/shop/ModsShop.zip \
+            -d Build/CI/upstream/shop/unpacked
+          echo 'DLL oficiales encontradas:'
+          find Build/CI/upstream -type f \( -iname 'MSCLoader.dll' -o -iname 'ModsShop.dll' \) -print
+
+      - name: Compilar con referencias separadas y DLL oficiales
+        shell: bash
+        run: |
+          set -euo pipefail
+          REF=$(find "$HOME/.nuget/packages/microsoft.netframework.referenceassemblies.net35" -type d -path '*/build/.NETFramework/v3.5' -print -quit)
+          CSC=$(python3 -c 'import glob; paths=glob.glob("/usr/share/dotnet/sdk/*/Roslyn/bincore/csc.dll"); assert paths; print(sorted(paths)[-1])')
+          test -n "$REF"
+          test -n "$CSC"
+          mkdir -p Build/CI/out Build/CI/upstream/refs
+          compile() {
+            local out="$1"; shift
+            dotnet "$CSC" -nologo -target:library -platform:anycpu -optimize+ -langversion:7.3 -nostdlib \
+              -r:"$REF/mscorlib.dll" -r:"$REF/System.dll" -r:"$REF/System.Core.dll" \
+              -out:"$out" "$@"
+          }
+          compile Build/CI/out/UnityEngine.dll Build/CI/UnityEngine.cs
+          compile Build/CI/out/UnityEngine.UI.dll -r:Build/CI/out/UnityEngine.dll Build/CI/UnityEngineUI.cs
+          compile Build/CI/out/Assembly-CSharp.dll -r:Build/CI/out/UnityEngine.dll Build/CI/AssemblyCSharp.cs
+          compile Build/CI/out/PlayMaker.dll -r:Build/CI/out/UnityEngine.dll Build/CI/PlayMaker.cs
+          compile Build/CI/out/cInput.dll Build/CI/cInput.cs
+
+          MSC_LOADER=$(find Build/CI/upstream -type f -iname 'MSCLoader.dll' -print -quit)
+          MODS_SHOP=$(find Build/CI/upstream -type f -iname 'ModsShop.dll' -print -quit)
+          test -n "$MSC_LOADER"
+          test -n "$MODS_SHOP"
+          cp "$MSC_LOADER" Build/CI/out/MSCLoader.dll
+          cp "$MODS_SHOP" Build/CI/out/ModsShop.dll
+          find Build/CI/upstream -type f -iname '*.dll' -exec cp -n '{}' Build/CI/upstream/refs/ \;
+
+          compile Build/CI/out/Books.dll \
+            -r:Build/CI/out/UnityEngine.dll \
+            -r:Build/CI/out/UnityEngine.UI.dll \
+            -r:Build/CI/out/Assembly-CSharp.dll \
+            -r:Build/CI/out/PlayMaker.dll \
+            -r:Build/CI/out/cInput.dll \
+            -r:Build/CI/out/MSCLoader.dll \
+            -r:Build/CI/out/ModsShop.dll \
+            Source/*.cs Source/Properties/AssemblyInfo.cs
+
+          echo 'Referencias del DLL generado:'
+          strings Build/CI/out/Books.dll | grep -E 'PlayMaker|cInput|Assembly-CSharp|MSCLoader|ModsShop' || true
+          if strings Build/CI/out/Books.dll | grep -q 'RefSafetyRulesAttribute'; then
+            echo 'ERROR: quedo una referencia moderna RefSafetyRulesAttribute'
+            exit 1
+          fi
+          ls -lh Build/CI/out/Books.dll Build/CI/out/MSCLoader.dll Build/CI/out/ModsShop.dll
+
+      - name: Instalar Mono para validar la carga de tipos
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq mono-runtime mono-mcs
+
+      - name: Validar Assembly.GetTypes y las referencias
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > Build/CI/Validate.cs <<'EOF'
+          using System;
+          using System.IO;
+          using System.Reflection;
+          class Validate
+          {
+              static string[] searchDirs;
+              static bool HasReference(AssemblyName[] references, string name, string version)
+              {
+                  foreach (AssemblyName reference in references)
+                      if (reference.Name == name && reference.Version.ToString() == version) return true;
+                  return false;
+              }
+              static int Main(string[] args)
+              {
+                  string dir = Path.GetDirectoryName(Path.GetFullPath(args[0]));
+                  searchDirs = new string[] { dir, Path.GetFullPath(Path.Combine(dir, "..", "upstream", "refs")) };
+                  AppDomain.CurrentDomain.AssemblyResolve += delegate(object sender, ResolveEventArgs e)
+                  {
+                      string name = new AssemblyName(e.Name).Name + ".dll";
+                      foreach (string searchDir in searchDirs)
+                      {
+                          string path = Path.Combine(searchDir, name);
+                          if (File.Exists(path))
+                          {
+                              try { return Assembly.LoadFrom(path); } catch { }
+                          }
+                      }
+                      return null;
+                  };
+                  try
+                  {
+                      Assembly assembly = Assembly.LoadFrom(args[0]);
+                      Type[] types = assembly.GetTypes();
+                      Console.WriteLine("TYPES_OK=" + types.Length);
+                      bool modFound = false;
+                      foreach (Type type in types)
+                          if (type.FullName == "Books.BooksMod") modFound = true;
+                      if (!modFound) { Console.WriteLine("BOOKS_MOD_MISSING"); return 5; }
+                      AssemblyName[] references = assembly.GetReferencedAssemblies();
+                      foreach (AssemblyName reference in references)
+                          Console.WriteLine("REF=" + reference.FullName);
+                      string[][] required = new string[][] {
+                          new string[] { "mscorlib", "2.0.0.0" },
+                          new string[] { "System.Core", "3.5.0.0" },
+                          new string[] { "UnityEngine", "0.0.0.0" },
+                          new string[] { "PlayMaker", "1.6.0.0" },
+                          new string[] { "cInput", "1.0.0.0" },
+                          new string[] { "MSCLoader", "1.4.2.410" },
+                          new string[] { "ModsShop", "1.1.0.0" }
+                      };
+                      foreach (string[] reference in required)
+                          if (!HasReference(references, reference[0], reference[1]))
+                          {
+                              Console.WriteLine("REFERENCE_MISSING=" + reference[0] + "," + reference[1]);
+                              return 4;
+                          }
+                      Console.WriteLine("REFERENCES_OK");
+                      return 0;
+                  }
+                  catch (ReflectionTypeLoadException ex)
+                  {
+                      Console.WriteLine("TYPES_FAILED");
+                      foreach (Exception error in ex.LoaderExceptions)
+                          Console.WriteLine(error == null ? "<null>" : error.ToString());
+                      return 2;
+                  }
+                  catch (Exception ex)
+                  {
+                      Console.WriteLine(ex.ToString());
+                      return 3;
+                  }
+              }
+          }
+          EOF
+          mcs -out:Build/CI/Validate.exe Build/CI/Validate.cs
+          MONO_PATH="Build/CI/out:Build/CI/upstream/refs" mono Build/CI/Validate.exe Build/CI/out/Books.dll
+
+      - name: Crear ZIP instalable
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import zipfile
+          files = [
+              ('Build/CI/out/Books.dll', 'Books.dll'),
+              ('Mods/Assets/Books/pdfium.dll', 'Assets/Books/pdfium.dll'),
+              ('Mods/Assets/Books/LICENSE-pdfium.txt', 'Assets/Books/LICENSE-pdfium.txt'),
+              ('README.md', 'README.md'),
+              ('LICENSE.md', 'LICENSE.md'),
+          ]
+          with zipfile.ZipFile('Build/Books-1.0.4.zip', 'w', zipfile.ZIP_DEFLATED) as z:
+              for src, arc in files:
+                  z.write(src, arc)
+          print('ZIP creado: Build/Books-1.0.4.zip')
+          PY
+
+      - name: Publicar Release v1.0.4
+        if: github.event_name == 'workflow_dispatch' && inputs.publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cat > release-notes.md <<'EOF'
+          ## Books 1.0.4
+
+          Correccion de compatibilidad con MSCLoader: `PlayMaker.dll` y `cInput.dll`
+          se referencian como ensamblados separados, como en My Summer Car. La
+          compilacion de prueba usa las DLL oficiales de MSCLoader 1.4.2 y Mods Shop
+          MS-v1.1 y valida la carga de tipos antes de empaquetar.
+
+          Descarga `Books-1.0.4.zip`, extrae su contenido en la carpeta **Mods** y
+          sustituye el `Books.dll` anterior. El visor PDF sigue siendo integrado en
+          el juego; no utiliza un visor externo.
+          EOF
+          if ! gh release view v1.0.4 >/dev/null 2>&1; then
+            gh release create v1.0.4 --target arena/f4411266-book-mysummercar \
+              --title 'Books 1.0.4 — correccion de referencias del juego' \
+              --notes-file release-notes.md
+          fi
+          gh release upload v1.0.4 Build/Books-1.0.4.zip --clobber
+          gh release edit v1.0.4 --notes-file release-notes.md --latest

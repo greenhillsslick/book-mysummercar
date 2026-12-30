@@ -19,7 +19,7 @@ namespace Books
     {
         public override string ID { get { return "Books"; } }
         public override string Name { get { return "Books (Libros legibles)"; } }
-        public override string Version { get { return "1.0.0"; } }
+        public override string Version { get { return "1.0.4"; } }
         public override string Author { get { return "Arena.ai (generado con asistencia de IA)"; } }
         public override string Description
         {
