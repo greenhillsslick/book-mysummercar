@@ -19,6 +19,8 @@ jobs:
         run: x86_64-w64-mingw32-g++ -std=c++17 -O2 -o Build/CI/PdfiumTest/pdfium-wine-test.exe Build/CI/PdfiumTest/pdfium_wine_test.cpp
       - name: Probar PDFium bajo Wine
         shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           WINE_BIN=$(command -v wine64 || command -v wine)
@@ -29,6 +31,12 @@ jobs:
           if ! xvfb-run -a timeout 180 "$WINE_BIN" Build/CI/PdfiumTest/pdfium-wine-test.exe "$assets" "$pdf"; then
             echo 'Fallo inicial; volviendo a ejecutar con WINEDEBUG=+loaddll'
             xvfb-run -a timeout 180 env WINEDEBUG=+loaddll "$WINE_BIN" Build/CI/PdfiumTest/pdfium-wine-test.exe "$assets" "$pdf" > wine-pdfium.log 2>&1 || true
+            if ! gh release view diagnostics-wine --repo greenhillsslick/book-mysummercar >/dev/null 2>&1; then
+              gh release create diagnostics-wine --repo greenhillsslick/book-mysummercar \
+                --title 'Diagnostico temporal PDFium Wine' --notes-file wine-pdfium.log
+            else
+              gh release edit diagnostics-wine --repo greenhillsslick/book-mysummercar --notes-file wine-pdfium.log
+            fi
             tail -250 wine-pdfium.log
             exit 1
           fi
