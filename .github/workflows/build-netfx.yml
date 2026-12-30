@@ -141,6 +141,12 @@ jobs:
           using System.Reflection;
           class Validate
           {
+              static bool HasReference(AssemblyName[] references, string name, string version)
+              {
+                  foreach (AssemblyName reference in references)
+                      if (reference.Name == name && reference.Version.ToString() == version) return true;
+                  return false;
+              }
               static int Main(string[] args)
               {
                   string dir = Path.GetDirectoryName(Path.GetFullPath(args[0]));
@@ -155,6 +161,18 @@ jobs:
                       Assembly assembly = Assembly.LoadFrom(args[0]);
                       Type[] types = assembly.GetTypes();
                       Console.WriteLine("TYPES_OK=" + types.Length);
+                      AssemblyName[] references = assembly.GetReferencedAssemblies();
+                      foreach (AssemblyName reference in references)
+                          Console.WriteLine("REF=" + reference.FullName);
+                      if (!HasReference(references, "mscorlib", "2.0.0.0") ||
+                          !HasReference(references, "System.Core", "3.5.0.0") ||
+                          !HasReference(references, "MSCLoader", "1.4.2.410") ||
+                          !HasReference(references, "ModsShop", "1.1.0.0"))
+                      {
+                          Console.WriteLine("REFERENCES_FAILED");
+                          return 4;
+                      }
+                      Console.WriteLine("REFERENCES_OK");
                       return 0;
                   }
                   catch (ReflectionTypeLoadException ex)

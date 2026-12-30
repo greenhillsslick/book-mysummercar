@@ -39,16 +39,29 @@ if not exist "%SHOP%" (
     echo [ERROR] No se encontro ModsShop.dll. Instala Mods Shop / USS.
     goto :fin
 )
+if not exist "%MANAGED%\mscorlib.dll" (
+    echo [ERROR] No se encontro mscorlib.dll en "%MANAGED%".
+    goto :fin
+)
+if not exist "%MANAGED%\System.dll" (
+    echo [ERROR] No se encontro System.dll en "%MANAGED%".
+    goto :fin
+)
+if not exist "%MANAGED%\System.Core.dll" (
+    echo [ERROR] No se encontro System.Core.dll en "%MANAGED%".
+    goto :fin
+)
 
-echo Compilando Books.dll...
-"%CSC%" /nologo /target:library /platform:anycpu /optimize+ ^
+echo Compilando Books.dll con las referencias Unity .NET 3.5 del juego...
+"%CSC%" /nologo /target:library /platform:anycpu /optimize+ /nostdlib ^
   /out:"%REPO%\Build\Books.dll" ^
+  /r:"%MANAGED%\mscorlib.dll" ^
+  /r:"%MANAGED%\System.dll" ^
+  /r:"%MANAGED%\System.Core.dll" ^
   /r:"%MANAGED%\UnityEngine.dll" ^
   /r:"%MANAGED%\Assembly-CSharp.dll" ^
   /r:"%MSCL%" ^
   /r:"%SHOP%" ^
-  /r:System.dll ^
-  /r:System.Core.dll ^
   "%REPO%\Source\*.cs" "%REPO%\Source\Properties\AssemblyInfo.cs"
 
 if errorlevel 1 (

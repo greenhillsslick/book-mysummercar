@@ -2,15 +2,16 @@
 
 Mod en español que añade **libros físicos legibles** al juego. Cada libro empieza **en blanco**; al interactuar se abre un **selector de archivos dentro del juego** para elegir un PDF del PC. A partir de ese momento, **ese libro queda vinculado de forma permanente a ese único PDF** y solo podrá leerse con él. Los PDF **no se abren en un programa externo**: se renderizan en el visor integrado del mod, dentro de My Summer Car.
 
-## Descargar la versión para probar
+## Descargar la versión corregida para probar
 
-Larelease pública está en **GitHub Releases**:
+La versión actual está en **GitHub Releases → v1.0.3**:
 
-- https://github.com/greenhillsslick/book-mysummercar/releases/latest
+- Release: https://github.com/greenhillsslick/book-mysummercar/releases/tag/v1.0.3
+- Descarga directa: https://github.com/greenhillsslick/book-mysummercar/releases/download/v1.0.3/Books-1.0.3.zip
 
-Descarga **`Books-1.0.0.zip`** y extrae su contenido dentro de la carpeta **Mods** que tengas configurada en MSCLoader. El ZIP ya incluye **`Books.dll` compilada**, `pdfium.dll` y la documentación; no necesitas compilar nada para probarlo.
+Descarga **`Books-1.0.3.zip`** y extrae su contenido dentro de la carpeta **Mods** configurada en MSCLoader. El ZIP incluye **`Books.dll` compilada**, `pdfium.dll` y las licencias; no necesitas compilar nada para probarlo.
 
-> El DLL se compiló contra la API de **MSCLoader 1.4.2** y con referencias de **.NET Framework 4.0**. Todavía debe probarse en tu instalación del juego. Si usas una versión distinta del loader o del juego, puedes recompilar con la opción manual de abajo.
+> Esta compilación usa el perfil **Unity .NET 3.5** y las APIs de **MSCLoader 1.4.2.410** y **Mods Shop 1.1.0.0**. Las versiones `v1.0.0`, `v1.0.1` y `v1.0.2` son obsoletas: no uses su `Books.dll`.
 
 ## Contenido del mod
 
@@ -25,17 +26,17 @@ Cada libro comprado es independiente: se escribe una sola vez con el PDF que eli
 ## Requisitos
 
 - **My Summer Car** en **64 bits** (la `pdfium.dll` incluida es x64).
-- **MSCLoader 1.4.2 o superior**.
-- **Mods Shop (USS, de piotrulos)** instalado para poder comprar libros. Si no está instalado, los 3 libros fijos siguen funcionando.
+- **MSCLoader 1.4.2** (compilación de referencia: `1.4.2.410`).
+- **Mods Shop / USS MS-v1.1** para comprar libros (compilación de referencia: `1.1.0.0`). Si no está instalado, los 3 libros fijos siguen funcionando.
 - **Visual C++ Redistributable x64** de Microsoft para PDFium.
 
 ## Instalación del ZIP de Release
 
 1. Instala MSCLoader y, si quieres comprar libros, Mods Shop / USS.
-2. Descarga `Books-1.0.0.zip` desde la sección **Releases** del repositorio.
+2. Descarga `Books-1.0.3.zip` desde la Release indicada arriba.
 3. Extrae el ZIP dentro de la carpeta **Mods** configurada en MSCLoader.
    - En MSCLoader 1.4.2, la carpeta por defecto suele ser `%USERPROFILE%\Documents\MySummerCar\Mods` (sin espacio en `MySummerCar`).
-   - Si configuraste otra carpeta de mods (por ejemplo la carpeta del juego), usa esa.
+   - Si configuraste otra carpeta de mods, usa esa.
 4. La estructura debe quedar así:
 
 ```
@@ -48,28 +49,6 @@ Mods\
 ```
 
 5. Inicia el juego, entra en **MSCLoader → Mods**, activa **Books (Libros legibles)** y carga o recarga la partida.
-
-## Compilación manual (opcional)
-
-Desde un símbolo del sistema en la raíz del repositorio, ajustando las rutas a tu instalación:
-
-```bat
-set "MSC=C:\Program Files (x86)\Steam\steamapps\common\My Summer Car"
-set "MODS=%USERPROFILE%\Documents\MySummerCar\Mods"
-"%WINDIR%\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:library /platform:anycpu /optimize+ ^
-  /out:"Build\Books.dll" ^
-  /r:"%MSC%\mysummercar_Data\Managed\UnityEngine.dll" ^
-  /r:"%MSC%\mysummercar_Data\Managed\Assembly-CSharp.dll" ^
-  /r:"%MODS%\MSCLoader.dll" ^
-  /r:"%MODS%\ModsShop.dll" ^
-  /r:System.dll /r:System.Core.dll ^
-  Source\*.cs Source\Properties\AssemblyInfo.cs
-```
-
-También puedes usar los scripts de Windows:
-
-- `Build\Compilar.bat`: compila con el `csc.exe` de .NET Framework y copia el resultado a la carpeta de mods. Puedes definir la variable de entorno `BOOKS_MODSDIR` si tu carpeta de mods está en otra ruta.
-- `Build\Empaquetar.bat`: compila y genera `Build\Books-1.0.0.zip` con la estructura instalable.
 
 ## Cómo usar los libros
 
@@ -97,10 +76,37 @@ También puedes usar los scripts de Windows:
 
 Los libros, su título, el PDF asignado y su posición se guardan en **`BooksSave.json`**. Con MSCLoader 1.4.2 el archivo suele estar en `<Mods>\Config\Mod Settings\Books\BooksSave.json`, porque el loader usa esa carpeta para los archivos de guardado de cada mod.
 
+## Compilación manual (opcional)
+
+El ZIP de Release ya incluye el DLL compilado. Si necesitas recompilar, usa las DLL base del propio juego para mantener el perfil Unity .NET 3.5; no uses las referencias predeterminadas de .NET Framework 4.x.
+
+Desde un símbolo del sistema en la raíz del repositorio:
+
+```bat
+set "MSC=C:\Program Files (x86)\Steam\steamapps\common\My Summer Car"
+set "MODS=%USERPROFILE%\Documents\MySummerCar\Mods"
+set "MANAGED=%MSC%\mysummercar_Data\Managed"
+"%WINDIR%\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:library /platform:anycpu /optimize+ /nostdlib ^
+  /out:"Build\Books.dll" ^
+  /r:"%MANAGED%\mscorlib.dll" ^
+  /r:"%MANAGED%\System.dll" ^
+  /r:"%MANAGED%\System.Core.dll" ^
+  /r:"%MANAGED%\UnityEngine.dll" ^
+  /r:"%MANAGED%\Assembly-CSharp.dll" ^
+  /r:"%MODS%\MSCLoader.dll" ^
+  /r:"%MODS%\ModsShop.dll" ^
+  Source\*.cs Source\Properties\AssemblyInfo.cs
+```
+
+También puedes usar los scripts de Windows:
+
+- `Build\Compilar.bat`: compila con `/nostdlib` y las referencias del juego, y copia el resultado a la carpeta de mods. Puedes definir la variable de entorno `BOOKS_MODSDIR` si tu carpeta de mods está en otra ruta.
+- `Build\Empaquetar.bat`: compila y genera `Build\Books-1.0.3.zip` con la estructura instalable.
+
 ## Solución de problemas
 
+- **«The classes in the module cannot be loaded» / error al cargar el ensamblado:** usa `Books-1.0.3.zip` o posterior y sustituye el `Books.dll` anterior. Comprueba que MSCLoader sea `1.4.2` y Mods Shop sea `MS-v1.1`; si usas otra versión, recompila con los DLL reales de tu instalación.
 - **«No se pudo cargar pdfium.dll» / no se puede leer el PDF:** comprueba que `Mods\Assets\Books\pdfium.dll` existe, que el juego se ejecuta en 64 bits y que tienes instalado el *Visual C++ Redistributable x64* de Microsoft. El selector de PDF seguirá funcionando para asignar libros, pero el visor necesita PDFium.
-- **El mod no carga / error al cargar el ensamblado:** comprueba que usas **MSCLoader 1.4.2 o superior** y que `Books.dll` está en la raíz de la carpeta de mods. Si tu versión del loader es distinta, recompila con los DLL reales de tu instalación.
 - **No aparecen libros a la venta en Mods Shop:** asegúrate de tener instalado **Mods Shop / USS**, de que la tienda esté abierta (lunes a sábado, cerrada domingos) y de que la opción de venta esté activada.
 - **Un libro aparece en el suelo o dentro de un mueble:** usa los campos de posición de los ajustes (y `F5` para orientarte). La detección automática busca mesas y superficies horizontales cerca de la ubicación aproximada.
 - **El libro de la cárcel no se ve:** la cárcel solo está disponible mientras cumples condena (`PC JAIL` en la consola de juegos/cheats sirve para probarlo).

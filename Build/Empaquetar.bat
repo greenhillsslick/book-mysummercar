@@ -18,7 +18,7 @@ copy /Y "%REPO%\Mods\Assets\Books\*" "%STAGE%\Assets\Books\" >nul
 copy /Y "%REPO%\README.md" "%STAGE%\README.md" >nul
 copy /Y "%REPO%\LICENSE.md" "%STAGE%\LICENSE.md" >nul
 
-powershell -NoProfile -Command "Compress-Archive -Force -Path '%STAGE%\*' -DestinationPath '%REPO%\Build\Books-1.0.0.zip'"
+powershell -NoProfile -Command "Compress-Archive -Force -Path '%STAGE%\*' -DestinationPath '%REPO%\Build\Books-1.0.3.zip'"
 if errorlevel 1 (
     echo [ERROR] No se pudo crear el ZIP.
     pause
@@ -27,6 +27,6 @@ if errorlevel 1 (
 
 rmdir /S /Q "%STAGE%"
 echo.
-echo [OK] Paquete listo: Build\Books-1.0.0.zip
+echo [OK] Paquete listo: Build\Books-1.0.3.zip
 echo Descomprime el contenido en la carpeta Mods configurada en MSCLoader (por defecto Documents\MySummerCar\Mods)
 pause
