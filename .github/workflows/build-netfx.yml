@@ -46,6 +46,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          exec > >(tee Build/CI/build.log) 2>&1
           REF=$(find "$HOME/.nuget/packages/microsoft.netframework.referenceassemblies.net48" -type d -path '*/build/.NETFramework/v4.8' | head -1)
           CSC=$(find /usr/share/dotnet/sdk /opt/dotnet/sdk "$HOME/.dotnet/sdk" -path '*/Roslyn/bincore/csc.dll' 2>/dev/null | sort -V | tail -1)
           echo "REF=$REF"
@@ -73,6 +74,17 @@ jobs:
           if strings Build/CI/out/Books.dll | grep -q 'RefSafetyRulesAttribute'; then
             echo 'ERROR: quedo una referencia moderna RefSafetyRulesAttribute'
             exit 1
+          fi
+
+      - name: Reportar error del compilador
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if test -f Build/CI/build.log; then
+            gh issue create --repo greenhillsslick/book-mysummercar \
+              --title "Diagnóstico temporal de compilación Books" \
+              --body-file Build/CI/build.log
           fi
 
       - name: Instalar Mono para validar la carga de tipos
