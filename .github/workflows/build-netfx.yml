@@ -1,0 +1,153 @@
+name: Compilar Books para .NET Framework y publicar prueba
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - arena/f4411266-book-mysummercar
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Mostrar entorno
+        run: |
+          dotnet --info
+          which dotnet
+          which mono || true
+          which mcs || true
+
+      - name: Restaurar referencias .NET Framework 4.8
+        run: |
+          mkdir -p Build/CI/refproj
+          cat > Build/CI/refproj/refproj.csproj <<'EOF'
+          <Project Sdk="Microsoft.NET.Sdk">
+            <PropertyGroup>
+              <TargetFramework>net8.0</TargetFramework>
+            </PropertyGroup>
+            <ItemGroup>
+              <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies.net48" Version="1.0.2" />
+            </ItemGroup>
+          </Project>
+          EOF
+          dotnet restore Build/CI/refproj/refproj.csproj
+          find "$HOME/.nuget/packages/microsoft.netframework.referenceassemblies.net48" -type d -path '*/build/.NETFramework/v4.8' -print
+
+      - name: Compilar referencias y mod con csc de .NET Framework
+        shell: bash
+        run: |
+          set -euo pipefail
+          REF=$(find "$HOME/.nuget/packages/microsoft.netframework.referenceassemblies.net48" -type d -path '*/build/.NETFramework/v4.8' | head -1)
+          CSC=$(find /usr/share/dotnet/sdk /opt/dotnet/sdk "$HOME/.dotnet/sdk" -path '*/Roslyn/bincore/csc.dll' 2>/dev/null | sort -V | tail -1)
+          echo "REF=$REF"
+          echo "CSC=$CSC"
+          test -n "$REF"
+          test -n "$CSC"
+          mkdir -p Build/CI/out
+          compile() {
+            local out="$1"; shift
+            dotnet "$CSC" -nologo -target:library -platform:anycpu -optimize+ -langversion:7.3 -nostdlib \
+              -r:"$REF/mscorlib.dll" -r:"$REF/System.dll" -r:"$REF/System.Core.dll" \
+              -out:"$out" "$@"
+          }
+          compile Build/CI/out/UnityEngine.dll Build/CI/UnityEngine.cs
+          compile Build/CI/out/Assembly-CSharp.dll -r:Build/CI/out/UnityEngine.dll Build/CI/AssemblyCSharp.cs
+          compile Build/CI/out/MSCLoader.dll -r:Build/CI/out/UnityEngine.dll Build/CI/MSCLoader.cs
+          compile Build/CI/out/ModsShop.dll -r:Build/CI/out/UnityEngine.dll -r:Build/CI/out/MSCLoader.dll Build/CI/ModsShop.cs
+          compile Build/CI/out/Books.dll \
+            -r:Build/CI/out/UnityEngine.dll \
+            -r:Build/CI/out/Assembly-CSharp.dll \
+            -r:Build/CI/out/MSCLoader.dll \
+            -r:Build/CI/out/ModsShop.dll \
+            Source/*.cs Source/Properties/AssemblyInfo.cs
+          ls -lh Build/CI/out
+          if strings Build/CI/out/Books.dll | grep -q 'RefSafetyRulesAttribute'; then
+            echo 'ERROR: quedo una referencia moderna RefSafetyRulesAttribute'
+            exit 1
+          fi
+
+      - name: Instalar Mono para validar la carga de tipos
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq mono-runtime mono-mcs
+
+      - name: Validar Assembly.GetTypes con las referencias
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > Build/CI/Validate.cs <<'EOF'
+          using System;
+          using System.IO;
+          using System.Reflection;
+          class Validate
+          {
+              static int Main(string[] args)
+              {
+                  string dir = Path.GetDirectoryName(Path.GetFullPath(args[0]));
+                  AppDomain.CurrentDomain.AssemblyResolve += delegate(object sender, ResolveEventArgs e)
+                  {
+                      string name = new AssemblyName(e.Name).Name + ".dll";
+                      string path = Path.Combine(dir, name);
+                      return File.Exists(path) ? Assembly.LoadFrom(path) : null;
+                  };
+                  try
+                  {
+                      Assembly assembly = Assembly.LoadFrom(args[0]);
+                      Type[] types = assembly.GetTypes();
+                      Console.WriteLine("TYPES_OK=" + types.Length);
+                      return 0;
+                  }
+                  catch (ReflectionTypeLoadException ex)
+                  {
+                      Console.WriteLine("TYPES_FAILED");
+                      foreach (Exception error in ex.LoaderExceptions)
+                          Console.WriteLine(error == null ? "<null>" : error.ToString());
+                      return 2;
+                  }
+                  catch (Exception ex)
+                  {
+                      Console.WriteLine(ex.ToString());
+                      return 3;
+                  }
+              }
+          }
+          EOF
+          mcs -out:Build/CI/Validate.exe Build/CI/Validate.cs
+          MONO_PATH=Build/CI/out mono Build/CI/Validate.exe Build/CI/out/Books.dll
+
+      - name: Crear ZIP instalable
+        run: |
+          python3 - <<'PY'
+          import zipfile
+          files = [
+              ('Build/CI/out/Books.dll', 'Books.dll'),
+              ('Mods/Assets/Books/pdfium.dll', 'Assets/Books/pdfium.dll'),
+              ('Mods/Assets/Books/LICENSE-pdfium.txt', 'Assets/Books/LICENSE-pdfium.txt'),
+              ('README.md', 'README.md'),
+              ('LICENSE.md', 'LICENSE.md'),
+          ]
+          with zipfile.ZipFile('Build/Books-1.0.1.zip', 'w', zipfile.ZIP_DEFLATED) as z:
+              for src, arc in files:
+                  z.write(src, arc)
+          print('ZIP creado')
+          PY
+
+      - name: Publicar Release v1.0.1
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! gh release view v1.0.1 >/dev/null 2>&1; then
+            gh release create v1.0.1 --target arena/f4411266-book-mysummercar \
+              --title 'Books 1.0.1 — corrección de carga' \
+              --notes 'Versión compilada para .NET Framework 4.x. Descarga Books-1.0.1.zip y sustituye Books.dll en la carpeta Mods.'
+          fi
+          gh release upload v1.0.1 Build/Books-1.0.1.zip --clobber
