@@ -1,4 +1,5 @@
-# Artefactos generados localmente; el ZIP se publica como Release, no en Git
+# Artefactos generados localmente; se publican como Release, no en Git
+Build/Books.dll
 Build/Books-core.dll
 Build/Books-*.zip
 Build/staging/
