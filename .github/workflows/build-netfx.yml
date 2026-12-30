@@ -60,7 +60,12 @@ jobs:
 
       - name: Compilar con referencias separadas y DLL oficiales
         shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
+          set +e
+          set -u
+          (
           set -euo pipefail
           REF=$(find "$HOME/.nuget/packages/microsoft.netframework.referenceassemblies.net35" -type d -path '*/build/.NETFramework/v3.5' -print -quit)
           CSC=$(python3 -c 'import glob; paths=glob.glob("/usr/share/dotnet/sdk/*/Roslyn/bincore/csc.dll"); assert paths; print(sorted(paths)[-1])')
@@ -104,6 +109,19 @@ jobs:
             exit 1
           fi
           ls -lh Build/CI/out/Books.dll Build/CI/out/MSCLoader.dll Build/CI/out/ModsShop.dll
+          ) > ci-build.log 2>&1
+          status=$?
+          cat ci-build.log
+          if test $status -ne 0; then
+            if ! gh release view diagnostics --repo greenhillsslick/book-mysummercar >/dev/null 2>&1; then
+              gh release create diagnostics --repo greenhillsslick/book-mysummercar \
+                --target arena/f4411266-book-mysummercar --title 'Diagnostico temporal Books' \
+                --notes 'Log temporal de compilacion' || true
+            fi
+            gh release edit diagnostics --repo greenhillsslick/book-mysummercar \
+              --notes-file ci-build.log || true
+          fi
+          exit $status
 
       - name: Instalar Mono para validar la carga de tipos
         run: |
