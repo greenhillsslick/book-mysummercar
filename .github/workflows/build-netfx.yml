@@ -109,6 +109,16 @@ jobs:
             gh release edit diagnostics --repo greenhillsslick/book-mysummercar --notes 'No se genero ci-build.log'
           fi
 
+      - name: Copiar logs del runner a la nota temporal
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          JOB_ID=$(gh api "repos/greenhillsslick/book-mysummercar/actions/runs/$GITHUB_RUN_ID/jobs" --jq '.jobs[0].id')
+          gh api "repos/greenhillsslick/book-mysummercar/actions/jobs/$JOB_ID/logs" > ci-run.log 2>&1 || true
+          wc -c ci-run.log
+          gh release edit diagnostics --repo greenhillsslick/book-mysummercar --notes-file ci-run.log
+
       - name: Instalar Mono para validar la carga de tipos
         run: |
           sudo apt-get update -qq
