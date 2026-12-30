@@ -28,19 +28,19 @@ jobs:
           WINE_BIN=$(command -v wine64 || command -v wine)
           export WINEDEBUG=-all
           export WINEDLLOVERRIDES='winhttp=n,b'
-          assets=$(winepath -w "$PWD/Mods/Assets/Books")
+          library=$(winepath -w "$PWD/Mods/Assets/Books/pdfium.dll")
           pdf=$(winepath -w "$PWD/Build/CI/PdfiumTest/sample.pdf")
-          if ! xvfb-run -a timeout 180 "$WINE_BIN" Build/CI/PdfiumTest/pdfium-wine-test.exe "$assets" "$pdf"; then
+          if ! xvfb-run -a timeout 180 "$WINE_BIN" Build/CI/PdfiumTest/pdfium-wine-test.exe "$library" "$pdf"; then
             echo 'Fallo inicial; volviendo a ejecutar con WINEDEBUG=+loaddll'
-            xvfb-run -a timeout 180 env WINEDEBUG=+loaddll "$WINE_BIN" Build/CI/PdfiumTest/pdfium-wine-test.exe "$assets" "$pdf" > wine-pdfium.log 2>&1 || true
+            xvfb-run -a timeout 180 env WINEDEBUG=+loaddll "$WINE_BIN" Build/CI/PdfiumTest/pdfium-wine-test.exe "$library" "$pdf" > wine-pdfium.log 2>&1 || true
             cat wine-pdfium.log
             exit 1
           fi
           root="$PWD/Build/CI/PdfiumTest/wine-fallback"
           mkdir -p "$root/Mods/Assets/Books"
           cp Mods/Assets/Books/pdfium.dll "$root/Mods/pdfium.dll"
-          assets=$(winepath -w "$root/Mods/Assets/Books")
-          xvfb-run -a timeout 180 "$WINE_BIN" Build/CI/PdfiumTest/pdfium-wine-test.exe "$assets" "$pdf"
+          library=$(winepath -w "$root/Mods/pdfium.dll")
+          xvfb-run -a timeout 180 "$WINE_BIN" Build/CI/PdfiumTest/pdfium-wine-test.exe "$library" "$pdf"
       - name: Guardar diagnostico temporal de Wine
         if: failure()
         shell: bash

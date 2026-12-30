@@ -45,7 +45,7 @@ int main(int argc, char** argv)
     HMODULE library = NULL;
     try
     {
-        std::wstring libraryPath = Utf8ToWide(argv[1]) + L"\\pdfium.dll";
+        std::wstring libraryPath = Utf8ToWide(argv[1]);
         library = LoadLibraryExW(libraryPath.c_str(), NULL, LOAD_WITH_ALTERED_SEARCH_PATH);
         if (!library)
         {
