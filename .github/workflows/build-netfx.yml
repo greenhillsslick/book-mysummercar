@@ -53,8 +53,8 @@ jobs:
           echo "inicio de compilación" > ci-build.log
           (
           set -euo pipefail
-          REF=$(find "$HOME/.nuget/packages/microsoft.netframework.referenceassemblies.net48" -type d -path '*/build/.NETFramework/v4.8' | head -1)
-          CSC=$(find /usr/share/dotnet/sdk /opt/dotnet/sdk "$HOME/.dotnet/sdk" -path '*/Roslyn/bincore/csc.dll' 2>/dev/null | sort -V | tail -1)
+          REF=$(find "$HOME/.nuget/packages/microsoft.netframework.referenceassemblies.net48" -type d -path '*/build/.NETFramework/v4.8' -print -quit)
+          CSC=$(find /usr/share/dotnet/sdk -path '*/Roslyn/bincore/csc.dll' -print | sort -V | tail -1)
           echo "REF=$REF"
           echo "CSC=$CSC"
           test -n "$REF"
