@@ -115,6 +115,10 @@ namespace Books
                     ModUI.ShowMessage("Books: " + PdfiumNative.LoadError +
                         "\nLos libros podran asignarse pero no se podran leer hasta solucionarlo.", "Books");
                 }
+                else
+                {
+                    ModConsole.Print("[Books] PDFium cargado desde: " + PdfiumNative.LoadedPath);
+                }
             }
             catch (Exception e)
             {
