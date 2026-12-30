@@ -186,19 +186,19 @@ jobs:
               ('README.md', 'README.md'),
               ('LICENSE.md', 'LICENSE.md'),
           ]
-          with zipfile.ZipFile('Build/Books-1.0.2.zip', 'w', zipfile.ZIP_DEFLATED) as z:
+          with zipfile.ZipFile('Build/Books-1.0.3.zip', 'w', zipfile.ZIP_DEFLATED) as z:
               for src, arc in files:
                   z.write(src, arc)
           print('ZIP creado')
           PY
 
-      - name: Publicar Release v1.0.2
+      - name: Publicar Release v1.0.3
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if ! gh release view v1.0.2 >/dev/null 2>&1; then
-            gh release create v1.0.2 --target arena/f4411266-book-mysummercar \
-              --title 'Books 1.0.2 — compatibilidad Unity .NET 3.5' \
-              --notes 'Versión compilada para Unity .NET 3.5. Descarga Books-1.0.2.zip y sustituye Books.dll en la carpeta Mods.'
+          if ! gh release view v1.0.3 >/dev/null 2>&1; then
+            gh release create v1.0.3 --target arena/f4411266-book-mysummercar \
+              --title 'Books 1.0.3 — compatibilidad MSCLoader 1.4.2' \
+              --notes 'Compilado para Unity .NET 3.5, MSCLoader 1.4.2.410 y Mods Shop 1.1.0.0. Descarga Books-1.0.3.zip y sustituye Books.dll en la carpeta Mods.'
           fi
-          gh release upload v1.0.2 Build/Books-1.0.2.zip --clobber
+          gh release upload v1.0.3 Build/Books-1.0.3.zip --clobber

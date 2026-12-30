@@ -1,7 +1,7 @@
 using System;
 using UnityEngine;
 
-[assembly: System.Reflection.AssemblyVersion("1.4.2.420")]
+[assembly: System.Reflection.AssemblyVersion("1.4.2.410")]
 
 namespace MSCLoader
 {

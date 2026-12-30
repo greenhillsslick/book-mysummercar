@@ -137,16 +137,16 @@ namespace Books
             List<UnityEngine.Object> placed = new List<UnityEngine.Object>();
 
             // Casa de los padres: exactamente 2 libros en blanco al empezar.
-            Vector3 home1 = ParseOverride(optionHomePos1 != null ? optionHomePos1.TextBoxValue : "",
+            Vector3 home1 = ParseOverride(optionHomePos1 != null ? optionHomePos1.GetValue() : "",
                 new Vector3(-10f, 0.78f, 6f));
-            Vector3 home2 = ParseOverride(optionHomePos2 != null ? optionHomePos2.TextBoxValue : "",
+            Vector3 home2 = ParseOverride(optionHomePos2 != null ? optionHomePos2.GetValue() : "",
                 new Vector3(-9.2f, 0.78f, 6.6f));
 
             PlaceHomeBook("home_1", home1, data, placed);
             PlaceHomeBook("home_2", home2, data, placed);
 
             // Carcel: exactamente 1 libro, dentro de la celda, hijo de JAIL.
-            Vector3 jailPos = ParseOverride(optionJailPos != null ? optionJailPos.TextBoxValue : "",
+            Vector3 jailPos = ParseOverride(optionJailPos != null ? optionJailPos.GetValue() : "",
                 Vector3.zero);
             PlaceJailBook("jail_1", jailPos, data);
 
@@ -323,7 +323,7 @@ namespace Books
 
         private void RegisterShop()
         {
-            if (optionEnableShop == null || !optionEnableShop.IsChecked) return;
+            if (optionEnableShop == null || !optionEnableShop.GetValue()) return;
             ModsShop.Shop shop = ModsShop.ModsShop.GetShopReference();
             if (shop == null)
             {
@@ -343,7 +343,7 @@ namespace Books
             prefab.name = "BooksShopPrefab";
             prefab.SetActive(false);
 
-            float price = optionShopPrice != null ? optionShopPrice.SliderValue : DefaultShopPrice;
+            float price = optionShopPrice != null ? optionShopPrice.GetValue() : DefaultShopPrice;
             shop.CreateShopItem(this, "Books", "Libro en blanco", price, true,
                 delegate(Checkout checkout)
                 {

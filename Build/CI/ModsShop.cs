@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using MSCLoader;
 using UnityEngine;
 
-[assembly: System.Reflection.AssemblyVersion("1.2.3.0")]
+[assembly: System.Reflection.AssemblyVersion("1.1.0.0")]
 
 namespace ModsShop
 {
