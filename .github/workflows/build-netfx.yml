@@ -55,8 +55,14 @@ jobs:
             -d Build/CI/upstream/loader/unpacked
           unzip -q Build/CI/upstream/shop/ModsShop.zip \
             -d Build/CI/upstream/shop/unpacked
+          unzip -q Build/CI/upstream/loader/unpacked/main_msc.pack \
+            -d Build/CI/upstream/loader/msc-pack
+          unzip -q Build/CI/upstream/loader/msc-pack/Managed.zip \
+            -d Build/CI/upstream/loader/managed
+          unzip -q Build/CI/upstream/loader/unpacked/main_ref.pack \
+            -d Build/CI/upstream/loader/references
           echo 'DLL oficiales encontradas:'
-          find Build/CI/upstream -type f \( -iname 'MSCLoader.dll' -o -iname 'ModsShop.dll' \) -print
+          find Build/CI/upstream -type f -iname '*.dll' -print
 
       - name: Compilar con referencias separadas y DLL oficiales
         shell: bash
@@ -81,31 +87,37 @@ jobs:
               -r:"$REF/mscorlib.dll" -r:"$REF/System.dll" -r:"$REF/System.Core.dll" \
               -out:"$out" "$@"
           }
-          compile Build/CI/out/UnityEngine.dll Build/CI/UnityEngine.cs
-          compile Build/CI/out/UnityEngine.UI.dll -r:Build/CI/out/UnityEngine.dll Build/CI/UnityEngineUI.cs
-          compile Build/CI/out/Assembly-CSharp.dll -r:Build/CI/out/UnityEngine.dll Build/CI/AssemblyCSharp.cs
-          compile Build/CI/out/PlayMaker.dll -r:Build/CI/out/UnityEngine.dll Build/CI/PlayMaker.cs
-          compile Build/CI/out/cInput.dll Build/CI/cInput.cs
-
+          UNITY=$(find Build/CI/upstream/loader/references -type f -iname 'UnityEngine.dll' -print -quit)
+          UNITY_UI=$(find Build/CI/upstream/loader/references -type f -iname 'UnityEngine.UI.dll' -print -quit)
+          ASM_CSHARP=$(find Build/CI/upstream/loader/references -type f -iname 'Assembly-CSharp.dll' -print -quit)
+          PLAYMAKER=$(find Build/CI/upstream/loader/references -type f -iname 'PlayMaker.dll' -print -quit)
+          CINPUT=$(find Build/CI/upstream/loader/references -type f -iname 'cInput.dll' -print -quit)
           MSC_LOADER=$(find Build/CI/upstream -type f -iname 'MSCLoader.dll' -print -quit)
           MODS_SHOP=$(find Build/CI/upstream -type f -iname 'ModsShop.dll' -print -quit)
+          echo "UNITY=$UNITY"
+          echo "UNITY_UI=$UNITY_UI"
+          echo "ASM_CSHARP=$ASM_CSHARP"
+          echo "PLAYMAKER=$PLAYMAKER"
+          echo "CINPUT=$CINPUT"
           echo "MSC_LOADER=$MSC_LOADER"
           echo "MODS_SHOP=$MODS_SHOP"
           find Build/CI/upstream -type f -print
-          if test -z "$MSC_LOADER"; then echo 'ERROR: MSCLoader.dll no esta en el ZIP oficial'; exit 1; fi
-          if test -z "$MODS_SHOP"; then echo 'ERROR: ModsShop.dll no esta en el ZIP oficial'; exit 1; fi
+          for required in "$UNITY" "$UNITY_UI" "$ASM_CSHARP" "$PLAYMAKER" "$CINPUT" "$MSC_LOADER" "$MODS_SHOP"; do
+            if test -z "$required" || test ! -f "$required"; then echo 'ERROR: falta una DLL oficial requerida'; exit 1; fi
+          done
+          cp "$UNITY" Build/CI/out/UnityEngine.dll
+          cp "$UNITY_UI" Build/CI/out/UnityEngine.UI.dll
+          cp "$ASM_CSHARP" Build/CI/out/Assembly-CSharp.dll
+          cp "$PLAYMAKER" Build/CI/out/PlayMaker.dll
+          cp "$CINPUT" Build/CI/out/cInput.dll
           cp "$MSC_LOADER" Build/CI/out/MSCLoader.dll
           cp "$MODS_SHOP" Build/CI/out/ModsShop.dll
           find Build/CI/upstream -type f -iname '*.dll' -exec cp -n '{}' Build/CI/upstream/refs/ \;
 
           compile Build/CI/out/Books.dll \
-            -r:Build/CI/out/UnityEngine.dll \
-            -r:Build/CI/out/UnityEngine.UI.dll \
-            -r:Build/CI/out/Assembly-CSharp.dll \
-            -r:Build/CI/out/PlayMaker.dll \
-            -r:Build/CI/out/cInput.dll \
-            -r:Build/CI/out/MSCLoader.dll \
-            -r:Build/CI/out/ModsShop.dll \
+            -r:"$UNITY" -r:"$UNITY_UI" -r:"$ASM_CSHARP" \
+            -r:"$PLAYMAKER" -r:"$CINPUT" \
+            -r:"$MSC_LOADER" -r:"$MODS_SHOP" \
             Source/*.cs Source/Properties/AssemblyInfo.cs
 
           echo 'Referencias del DLL generado:'
