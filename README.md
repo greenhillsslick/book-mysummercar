@@ -4,14 +4,14 @@ Mod en español que añade **libros físicos legibles** al juego. Cada libro emp
 
 ## Descargar la versión corregida para probar
 
-La versión actual está en **GitHub Releases → v1.0.3**:
+La versión actual está en **GitHub Releases → v1.0.4**:
 
-- Release: https://github.com/greenhillsslick/book-mysummercar/releases/tag/v1.0.3
-- Descarga directa: https://github.com/greenhillsslick/book-mysummercar/releases/download/v1.0.3/Books-1.0.3.zip
+- Release: https://github.com/greenhillsslick/book-mysummercar/releases/tag/v1.0.4
+- Descarga directa: https://github.com/greenhillsslick/book-mysummercar/releases/download/v1.0.4/Books-1.0.4.zip
 
-Descarga **`Books-1.0.3.zip`** y extrae su contenido dentro de la carpeta **Mods** configurada en MSCLoader. El ZIP incluye **`Books.dll` compilada**, `pdfium.dll` y las licencias; no necesitas compilar nada para probarlo.
+Descarga **`Books-1.0.4.zip`** y extrae su contenido dentro de la carpeta **Mods** configurada en MSCLoader. El ZIP incluye **`Books.dll` compilada**, `pdfium.dll` y las licencias; no necesitas compilar nada para probarlo.
 
-> Esta compilación usa el perfil **Unity .NET 3.5** y las APIs de **MSCLoader 1.4.2.410** y **Mods Shop 1.1.0.0**. Las versiones `v1.0.0`, `v1.0.1` y `v1.0.2` son obsoletas: no uses su `Books.dll`.
+> Esta compilación usa el perfil **Unity .NET 3.5** y las APIs de **MSCLoader 1.4.2.410** y **Mods Shop 1.1.0.0**. Las versiones `v1.0.0`, `v1.0.1`, `v1.0.2` y `v1.0.3` son obsoletas: no uses su `Books.dll`.
 
 ## Contenido del mod
 
@@ -33,7 +33,7 @@ Cada libro comprado es independiente: se escribe una sola vez con el PDF que eli
 ## Instalación del ZIP de Release
 
 1. Instala MSCLoader y, si quieres comprar libros, Mods Shop / USS.
-2. Descarga `Books-1.0.3.zip` desde la Release indicada arriba.
+2. Descarga `Books-1.0.4.zip` desde la Release indicada arriba.
 3. Extrae el ZIP dentro de la carpeta **Mods** configurada en MSCLoader.
    - En MSCLoader 1.4.2, la carpeta por defecto suele ser `%USERPROFILE%\Documents\MySummerCar\Mods` (sin espacio en `MySummerCar`).
    - Si configuraste otra carpeta de mods, usa esa.
@@ -103,11 +103,11 @@ set "MANAGED=%MSC%\mysummercar_Data\Managed"
 También puedes usar los scripts de Windows:
 
 - `Build\Compilar.bat`: compila con `/nostdlib` y las referencias del juego, y copia el resultado a la carpeta de mods. Puedes definir la variable de entorno `BOOKS_MODSDIR` si tu carpeta de mods está en otra ruta.
-- `Build\Empaquetar.bat`: compila y genera `Build\Books-1.0.3.zip` con la estructura instalable.
+- `Build\Empaquetar.bat`: compila y genera `Build\Books-1.0.4.zip` con la estructura instalable.
 
 ## Solución de problemas
 
-- **«The classes in the module cannot be loaded» / error al cargar el ensamblado:** usa `Books-1.0.3.zip` o posterior y sustituye el `Books.dll` anterior. Comprueba que MSCLoader sea `1.4.2` y Mods Shop sea `MS-v1.1`; si usas otra versión, recompila con los DLL reales de tu instalación.
+- **«The classes in the module cannot be loaded» / error al cargar el ensamblado:** usa `Books-1.0.4.zip` o posterior y sustituye el `Books.dll` anterior. Comprueba que MSCLoader sea `1.4.2` y Mods Shop sea `MS-v1.1`; si usas otra versión, recompila con los DLL reales de tu instalación.
 - **«No se pudo cargar pdfium.dll» / no se puede leer el PDF:** comprueba que `Mods\Assets\Books\pdfium.dll` existe, que el juego se ejecuta en 64 bits y que tienes instalado el *Visual C++ Redistributable x64* de Microsoft. El selector de PDF seguirá funcionando para asignar libros, pero el visor necesita PDFium.
 - **No aparecen libros a la venta en Mods Shop:** asegúrate de tener instalado **Mods Shop / USS**, de que la tienda esté abierta (lunes a sábado, cerrada domingos) y de que la opción de venta esté activada.
 - **Un libro aparece en el suelo o dentro de un mueble:** usa los campos de posición de los ajustes (y `F5` para orientarte). La detección automática busca mesas y superficies horizontales cerca de la ubicación aproximada.
