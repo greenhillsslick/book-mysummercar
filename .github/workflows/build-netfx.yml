@@ -45,6 +45,7 @@ jobs:
       - name: Compilar referencias y mod con csc de .NET Framework
         shell: bash
         run: |
+          set +e
           set -u
           mkdir -p Build/CI
           echo "inicio de compilación" > ci-build.log
