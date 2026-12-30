@@ -125,19 +125,9 @@ jobs:
                 --target arena/f4411266-book-mysummercar --title 'Diagnostico temporal Books' \
                 --notes 'Log temporal de compilacion' || true
             fi
-            python3 - <<'PY'
-            import json
-            import subprocess
-            log = open('ci-build.log', encoding='utf-8', errors='replace').read()
-            release = json.loads(subprocess.check_output([
-                'gh', 'api', 'repos/greenhillsslick/book-mysummercar/releases/tags/diagnostics']))
-            with open('diagnostic-payload.json', 'w', encoding='utf-8') as output:
-                json.dump({'body': log}, output)
-            subprocess.check_call([
-                'gh', 'api', '-X', 'PATCH',
-                'repos/greenhillsslick/book-mysummercar/releases/' + str(release['id']),
-                '--input', 'diagnostic-payload.json'])
-            PY
+            release_id=$(gh api repos/greenhillsslick/book-mysummercar/releases/tags/diagnostics --jq '.id')
+            gh api -X PATCH "repos/greenhillsslick/book-mysummercar/releases/$release_id" \
+              -f body="$(cat ci-build.log)"
           fi
           exit $status
 
