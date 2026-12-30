@@ -45,8 +45,10 @@ jobs:
       - name: Compilar referencias y mod con csc de .NET Framework
         shell: bash
         run: |
+          set -u
+          mkdir -p Build/CI
+          (
           set -euo pipefail
-          exec > >(tee Build/CI/build.log) 2>&1
           REF=$(find "$HOME/.nuget/packages/microsoft.netframework.referenceassemblies.net48" -type d -path '*/build/.NETFramework/v4.8' | head -1)
           CSC=$(find /usr/share/dotnet/sdk /opt/dotnet/sdk "$HOME/.dotnet/sdk" -path '*/Roslyn/bincore/csc.dll' 2>/dev/null | sort -V | tail -1)
           echo "REF=$REF"
@@ -75,6 +77,10 @@ jobs:
             echo 'ERROR: quedo una referencia moderna RefSafetyRulesAttribute'
             exit 1
           fi
+          ) > Build/CI/build.log 2>&1
+          status=$?
+          cat Build/CI/build.log
+          exit $status
 
       - name: Reportar error del compilador
         if: failure()
