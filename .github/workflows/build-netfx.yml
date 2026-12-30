@@ -114,9 +114,17 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh api "repos/greenhillsslick/book-mysummercar/actions/jobs/163290425974/logs" > ci-run.log 2>&1 || true
-          wc -c ci-run.log
-          gh release edit diagnostics --repo greenhillsslick/book-mysummercar --notes-file ci-run.log
+          curl -sSL -H "Authorization: token $GH_TOKEN" -H 'Accept: application/vnd.github+json' \
+            'https://api.github.com/repos/greenhillsslick/book-mysummercar/actions/jobs/163290425974/logs' \
+            -o ci-run-raw.log || true
+          python3 - <<'PY'
+          import re
+          raw = open('ci-run-raw.log', 'rb').read().decode('utf-8', 'replace')
+          raw = re.sub(r'\x1b\[[0-9;?]*[ -/]*[@-~]', '', raw)
+          open('ci-run-clean.log', 'w', encoding='utf-8').write(raw)
+          print('LOG_SIZE=' + str(len(raw)))
+          PY
+          gh release edit diagnostics --repo greenhillsslick/book-mysummercar --notes-file ci-run-clean.log
 
       - name: Instalar Mono para validar la carga de tipos
         run: |
