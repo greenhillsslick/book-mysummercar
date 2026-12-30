@@ -112,6 +112,7 @@ jobs:
           ) > ci-build.log 2>&1
           status=$?
           cat ci-build.log
+          echo "CI_LOG_BYTES=$(wc -c < ci-build.log)"
           if test $status -ne 0; then
             if ! gh release view diagnostics --repo greenhillsslick/book-mysummercar >/dev/null 2>&1; then
               gh release create diagnostics --repo greenhillsslick/book-mysummercar \
@@ -119,7 +120,7 @@ jobs:
                 --notes 'Log temporal de compilacion' || true
             fi
             gh release edit diagnostics --repo greenhillsslick/book-mysummercar \
-              --notes-file ci-build.log || true
+              --notes "$(cat ci-build.log)" || true
           fi
           exit $status
 
