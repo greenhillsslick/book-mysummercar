@@ -35,12 +35,12 @@ jobs:
               <TargetFramework>net8.0</TargetFramework>
             </PropertyGroup>
             <ItemGroup>
-              <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies.net48" Version="1.0.2" />
+              <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies.net35" Version="1.0.2" />
             </ItemGroup>
           </Project>
           EOF
           dotnet restore Build/CI/refproj/refproj.csproj
-          find "$HOME/.nuget/packages/microsoft.netframework.referenceassemblies.net48" -type d -path '*/build/.NETFramework/v4.8' -print
+          find "$HOME/.nuget/packages/microsoft.netframework.referenceassemblies.net48" -type d -path '*/build/.NETFramework/v3.5' -print
 
       - name: Compilar referencias y mod con csc de .NET Framework
         shell: bash
@@ -53,7 +53,7 @@ jobs:
           echo "inicio de compilación" > ci-build.log
           (
           set -euo pipefail
-          REF=$(find "$HOME/.nuget/packages/microsoft.netframework.referenceassemblies.net48" -type d -path '*/build/.NETFramework/v4.8' -print -quit)
+          REF=$(find "$HOME/.nuget/packages/microsoft.netframework.referenceassemblies.net48" -type d -path '*/build/.NETFramework/v3.5' -print -quit)
           CSC=$(find /usr/share/dotnet/sdk -path '*/Roslyn/bincore/csc.dll' -print | sort -V | tail -1)
           echo "REF=$REF"
           echo "CSC=$CSC"
@@ -186,19 +186,19 @@ jobs:
               ('README.md', 'README.md'),
               ('LICENSE.md', 'LICENSE.md'),
           ]
-          with zipfile.ZipFile('Build/Books-1.0.1.zip', 'w', zipfile.ZIP_DEFLATED) as z:
+          with zipfile.ZipFile('Build/Books-1.0.2.zip', 'w', zipfile.ZIP_DEFLATED) as z:
               for src, arc in files:
                   z.write(src, arc)
           print('ZIP creado')
           PY
 
-      - name: Publicar Release v1.0.1
+      - name: Publicar Release v1.0.2
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if ! gh release view v1.0.1 >/dev/null 2>&1; then
-            gh release create v1.0.1 --target arena/f4411266-book-mysummercar \
-              --title 'Books 1.0.1 — corrección de carga' \
-              --notes 'Versión compilada para .NET Framework 4.x. Descarga Books-1.0.1.zip y sustituye Books.dll en la carpeta Mods.'
+          if ! gh release view v1.0.2 >/dev/null 2>&1; then
+            gh release create v1.0.2 --target arena/f4411266-book-mysummercar \
+              --title 'Books 1.0.2 — compatibilidad Unity .NET 3.5' \
+              --notes 'Versión compilada para Unity .NET 3.5. Descarga Books-1.0.2.zip y sustituye Books.dll en la carpeta Mods.'
           fi
-          gh release upload v1.0.1 Build/Books-1.0.1.zip --clobber
+          gh release upload v1.0.2 Build/Books-1.0.2.zip --clobber

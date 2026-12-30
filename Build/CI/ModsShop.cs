@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using MSCLoader;
 using UnityEngine;
 
+[assembly: System.Reflection.AssemblyVersion("1.2.3.0")]
+
 namespace ModsShop
 {
     public enum SpawnMethod { Instantiate, SetActive, Custom }

@@ -1,6 +1,8 @@
 using System;
 using UnityEngine;
 
+[assembly: System.Reflection.AssemblyVersion("1.4.2.420")]
+
 namespace MSCLoader
 {
     public enum Setup { OnNewGame, OnMenuLoad, PreLoad, OnLoad, PostLoad, OnSave, OnGUI, Update, FixedUpdate, OnModEnabled, OnModDisabled, ModSettingsLoaded, ModSettings }
