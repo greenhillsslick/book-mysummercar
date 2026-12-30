@@ -26,7 +26,7 @@ jobs:
           which mono || true
           which mcs || true
 
-      - name: Restaurar referencias .NET Framework 4.8
+      - name: Restaurar referencias .NET Framework 3.5
         run: |
           mkdir -p Build/CI/refproj
           cat > Build/CI/refproj/refproj.csproj <<'EOF'
@@ -40,7 +40,7 @@ jobs:
           </Project>
           EOF
           dotnet restore Build/CI/refproj/refproj.csproj
-          find "$HOME/.nuget/packages/microsoft.netframework.referenceassemblies.net48" -type d -path '*/build/.NETFramework/v3.5' -print
+          find "$HOME/.nuget/packages/microsoft.netframework.referenceassemblies.net35" -type d -path '*/build/.NETFramework/v3.5' -print
 
       - name: Compilar referencias y mod con csc de .NET Framework
         shell: bash
@@ -53,7 +53,7 @@ jobs:
           echo "inicio de compilación" > ci-build.log
           (
           set -euo pipefail
-          REF=$(find "$HOME/.nuget/packages/microsoft.netframework.referenceassemblies.net48" -type d -path '*/build/.NETFramework/v3.5' -print -quit)
+          REF=$(find "$HOME/.nuget/packages/microsoft.netframework.referenceassemblies.net35" -type d -path '*/build/.NETFramework/v3.5' -print -quit)
           CSC=$(find /usr/share/dotnet/sdk -path '*/Roslyn/bincore/csc.dll' -print | sort -V | tail -1)
           echo "REF=$REF"
           echo "CSC=$CSC"
