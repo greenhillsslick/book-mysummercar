@@ -105,8 +105,11 @@ jobs:
           find Build/CI/upstream -type f -iname '*.dll' -exec cp -n '{}' Build/CI/upstream/refs/ \;
 
           compile Build/CI/out/Books.dll \
-            -r:"$UNITY" -r:"$UNITY_UI" -r:"$ASM_CSHARP" \
-            -r:"$PLAYMAKER" -r:"$CINPUT" \
+            -r:Build/CI/out/UnityEngine.dll \
+            -r:Build/CI/out/UnityEngine.UI.dll \
+            -r:Build/CI/out/Assembly-CSharp.dll \
+            -r:Build/CI/out/PlayMaker.dll \
+            -r:Build/CI/out/cInput.dll \
             -r:"$MSC_LOADER" -r:"$MODS_SHOP" \
             Source/*.cs Source/Properties/AssemblyInfo.cs
 
