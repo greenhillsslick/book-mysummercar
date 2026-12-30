@@ -10,14 +10,17 @@ internal static class Program
 
     private static int Main(string[] args)
     {
-        if (args.Length != 1)
+        if (args.Length < 1 || args.Length > 2)
         {
-            Console.Error.WriteLine("Usage: PdfiumTest <assets-folder>");
+            Console.Error.WriteLine("Usage: PdfiumTest <assets-folder> [pdf]");
             return 2;
         }
 
-        string pdf = Path.Combine(Path.GetTempPath(), "books-pdfium-test.pdf");
-        File.WriteAllBytes(pdf, Convert.FromBase64String(SamplePdfBase64));
+        bool deletePdf = args.Length == 1;
+        string pdf = deletePdf
+            ? Path.Combine(Path.GetTempPath(), "books-pdfium-test.pdf")
+            : args[1];
+        if (deletePdf) File.WriteAllBytes(pdf, Convert.FromBase64String(SamplePdfBase64));
         try
         {
             if (!PdfiumNative.Init(args[0]))
@@ -43,7 +46,7 @@ internal static class Program
         }
         finally
         {
-            try { File.Delete(pdf); } catch { }
+            if (deletePdf) { try { File.Delete(pdf); } catch { } }
         }
     }
 }
